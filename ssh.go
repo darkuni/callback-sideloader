@@ -105,8 +105,9 @@ func (p *Phone) RunRoot(script string) (string, error) {
 	sess.Stdout = io.MultiWriter(&out, pw)
 	sess.Stderr = io.MultiWriter(&out, pw)
 
-	// devel-su -c runs one command string as root.
-	full := "devel-su -c " + shellQuote(script)
+	// devel-su runs: devel-su sh -c '<script>' as root (the -c flag belongs to
+	// sh, not devel-su - devel-su itself takes a command to exec).
+	full := "devel-su sh -c " + shellQuote(script)
 	if err := sess.Start(full); err != nil {
 		return "", err
 	}
