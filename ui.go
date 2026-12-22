@@ -79,6 +79,7 @@ const indexHTML = `<!doctype html>
       <div class="f-btn"><label>&nbsp;</label><button id="connect">Connect</button></div>
     </div>
     <div class="kinds">Plug the Callback in over USB, pick Developer Mode on the phone, then connect. Nothing is stored.</div>
+    <div class="kinds"><b>On a Mac?</b> USB won't work - macOS doesn't bring up the phone's USB network. Connect over Wi-Fi instead: turn on SSH over WLAN in the phone's Developer tools and put its WLAN IP (e.g. 192.168.1.x) in the Phone IP box above.</div>
   </div>
 
   <div class="tabs">

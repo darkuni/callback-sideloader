@@ -45,6 +45,14 @@ Then plug the phone into the PC with a USB cable and pick **Developer Mode** on
 the phone's USB prompt. Over USB the phone is always at `192.168.2.15`, user
 `defaultuser` - already filled in for you.
 
+**On a Mac, use Wi-Fi, not USB.** macOS does not bring up the Callback's USB
+network interface the way Windows and Linux do, so `192.168.2.15` is unreachable
+over the cable on a Mac. Instead: put the Mac and phone on the same Wi-Fi, turn
+on SSH access over WLAN in the phone's Developer tools, and type the **WLAN IP
+address** it shows there (something like `192.168.1.x`) into the Phone IP field
+in place of `192.168.2.15`. Everything else is identical. (This Wi-Fi route
+works from Windows and Linux too, if you ever prefer it over the cable.)
+
 ## Use it
 
 1. Run the app. It opens in your browser.
