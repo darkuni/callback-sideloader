@@ -19,9 +19,19 @@ Grab the build for your machine from the
 - `CallbackSideloader-windows-x64.exe` - Windows
 - `CallbackSideloader-linux-x64` - Steam Deck / SteamOS and desktop Linux
 - `CallbackSideloader-linux-arm64` - ARM Linux
-- `CallbackSideloader-mac-x64` / `CallbackSideloader-mac-arm64` - macOS (Intel / Apple Silicon)
+- `CallbackSideloader-mac-universal.dmg` - Mac, macOS 11 or later. One app that runs natively on both Apple silicon and Intel Macs.
 
-On Linux/Mac, mark it runnable once: `chmod +x CallbackSideloader-*`.
+On Linux, mark it runnable once: `chmod +x CallbackSideloader-linux-*`.
+
+### Mac: first run
+
+macOS asks for two approvals the first time, because the app is not signed with an Apple certificate.
+
+1. Open the `.dmg`, drag the app to Applications, and open it from there. macOS blocks it.
+2. Go to **System Settings > Privacy & Security**, scroll down, and choose **Open Anyway**.
+3. If macOS asks to let the app find devices on your local network, choose **Allow**. Without it, the app cannot reach the phone.
+
+If you closed the page by accident, click the app in the Dock to bring it back.
 
 ## Get the phone ready (once)
 
@@ -70,11 +80,11 @@ for the one SSH session and forgotten when you quit.
 ## Build it yourself
 
 ```
-./build.sh
+./build.sh       # Windows and Linux, from any machine
+./build-mac.sh   # the Mac app, on a Mac with Xcode's command line tools
 ```
 
-Pure Go, dependencies vendored, so it builds offline for all targets from any
-one machine. Needs Go 1.24+.
+Dependencies are vendored, so it builds offline. Needs Go 1.24+.
 
 ---
 

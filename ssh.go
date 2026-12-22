@@ -35,11 +35,31 @@ func Connect(host, user, pass string, log func(string)) (*Phone, error) {
 	if !strings.Contains(addr, ":") {
 		addr = addr + ":22"
 	}
-	cl, err := ssh.Dial("tcp", addr, cfg)
+	cl, err := dial(addr, cfg)
 	if err != nil {
 		return nil, friendlyDialErr(err, host)
 	}
 	return &Phone{cl: cl, pass: pass, log: log}, nil
+}
+
+var signInLimit = 20 * time.Second
+
+// dial limits the whole sign-in. ssh.Dial's own timeout covers only the TCP
+// connection, so a phone that then went quiet would hang it forever. The
+// limit is lifted once signed in, because installs can run for minutes.
+func dial(addr string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
+	conn, err := net.DialTimeout("tcp", addr, cfg.Timeout)
+	if err != nil {
+		return nil, err
+	}
+	conn.SetDeadline(time.Now().Add(signInLimit))
+	c, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	conn.SetDeadline(time.Time{})
+	return ssh.NewClient(c, chans, reqs), nil
 }
 
 func friendlyDialErr(err error, host string) error {
@@ -49,7 +69,7 @@ func friendlyDialErr(err error, host string) error {
 		return fmt.Errorf("the phone refused that password - it's the DEVELOPER password you set on the phone, not your PC login")
 	case strings.Contains(s, "connection refused"):
 		return fmt.Errorf("nothing is listening on %s - make sure the phone is plugged in, Developer Mode is on, and you picked Developer Mode on the USB prompt", host)
-	case strings.Contains(s, "i/o timeout"), strings.Contains(s, "no route"):
+	case strings.Contains(s, "i/o timeout"), strings.Contains(s, "no route"), strings.Contains(s, "deadline exceeded"):
 		return fmt.Errorf("can't reach %s - check the USB cable and that Developer Mode is on", host)
 	default:
 		return err
@@ -255,5 +275,3 @@ func lastLine(s string) string {
 	}
 	return s
 }
-
-var _ = net.Dial

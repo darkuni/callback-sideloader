@@ -49,7 +49,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer os.RemoveAll(wd)
 
 	s := &server{
 		token:     randToken(),
@@ -79,18 +78,32 @@ func main() {
 	fmt.Printf("Callback Sideloader %s is running.\n", version)
 	fmt.Println("Open this in your browser if it didn't open by itself:")
 	fmt.Println("  " + url)
-	if !noBrowser {
-		openBrowser(url)
-	}
 
 	srv := &http.Server{Handler: mux}
-	go func() { <-quitCh; time.Sleep(300 * time.Millisecond); srv.Close() }()
-	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	cleanup := func() { os.RemoveAll(wd) }
+	go func() {
+		<-quitCh
+		time.Sleep(300 * time.Millisecond) // let the reply reach the page
+		cleanup()
+		os.Exit(0)
+	}()
+	open := func() {
+		if !noBrowser {
+			openBrowser(url)
+		}
 	}
+	runUI(open, cleanup)
 }
 
-var quitCh = make(chan struct{})
+var (
+	quitCh   = make(chan struct{})
+	quitOnce sync.Once
+)
 
 func randToken() string {
 	b := make([]byte, 16)
@@ -358,7 +371,7 @@ func (s *server) handleQuit(w http.ResponseWriter, r *http.Request) {
 		s.phone.Close()
 	}
 	s.mu.Unlock()
-	close(quitCh)
+	quitOnce.Do(func() { close(quitCh) })
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
