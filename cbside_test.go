@@ -228,3 +228,46 @@ func TestBuildApkAndRpm(t *testing.T) {
 		t.Fatalf("rpm install = %q", got)
 	}
 }
+
+func TestParseAndroidPackages(t *testing.T) {
+	out := "package:com.brave.browser\npackage:org.fdroid.fdroid\nrubbish line\n"
+	apps := parseAndroidPackages(out)
+	if len(apps) != 2 || apps[0].ID != "com.brave.browser" || apps[1].Source != "android" {
+		t.Fatalf("got %+v", apps)
+	}
+}
+
+func TestParseSailfishPackages(t *testing.T) {
+	out := "harbour-duofm\t0.5.0-1\nopenrepos-lynx\t2.9.3\n\n"
+	apps := parseSailfishPackages(out)
+	if len(apps) != 2 || apps[0].ID != "harbour-duofm" || apps[0].Version != "0.5.0-1" || apps[1].ID != "openrepos-lynx" {
+		t.Fatalf("got %+v", apps)
+	}
+}
+
+func TestBuildUninstallCmds(t *testing.T) {
+	if s := buildAndroidUninstall("com.x.y"); !strings.Contains(s, "pm uninstall 'com.x.y'") && !strings.Contains(s, "uninstall 'com.x.y'") {
+		t.Fatalf("android uninstall = %q", s)
+	}
+	if s := buildSailfishUninstall("harbour-duofm"); !strings.Contains(s, "pkcon remove -y 'harbour-duofm'") {
+		t.Fatalf("sailfish uninstall = %q", s)
+	}
+}
+
+func TestBuildAndroidBackupStage(t *testing.T) {
+	s := buildAndroidBackupStage("com.x.y")
+	for _, w := range []string{"pm path 'com.x.y'", "/sdcard/Android/obb/com.x.y", "appsupport-media_rw", "find"} {
+		if !strings.Contains(s, w) {
+			t.Fatalf("backup stage missing %q:\n%s", w, s)
+		}
+	}
+}
+
+func TestBuildListScripts(t *testing.T) {
+	if !strings.Contains(buildAndroidListScript(), "list packages -3") {
+		t.Fatal("android list")
+	}
+	if !strings.Contains(buildSailfishListScript(), "harbour-") {
+		t.Fatal("sailfish list")
+	}
+}

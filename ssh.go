@@ -171,6 +171,22 @@ func (p *Phone) Push(r io.Reader, size int64, destPath, label string) error {
 	return nil
 }
 
+// Pull streams a file from the phone (remotePath) into w, binary-safe.
+func (p *Phone) Pull(remotePath string, w io.Writer) error {
+	sess, err := p.cl.NewSession()
+	if err != nil {
+		return err
+	}
+	defer sess.Close()
+	sess.Stdout = w
+	var eb bytes.Buffer
+	sess.Stderr = &eb
+	if err := sess.Run("cat " + shellQuote(remotePath)); err != nil {
+		return fmt.Errorf("could not read %s: %v %s", remotePath, err, eb.String())
+	}
+	return nil
+}
+
 type countingReader struct {
 	r          io.Reader
 	total      int64

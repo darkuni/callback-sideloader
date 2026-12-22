@@ -23,8 +23,9 @@ import (
 var version = "dev"
 
 type server struct {
-	token   string
-	workdir string
+	token     string
+	workdir   string
+	backupDir string
 
 	mu    sync.Mutex
 	phone *Phone
@@ -51,11 +52,12 @@ func main() {
 	defer os.RemoveAll(wd)
 
 	s := &server{
-		token:   randToken(),
-		workdir: wd,
-		host:    "192.168.2.15",
-		user:    "defaultuser",
-		subs:    map[chan string]struct{}{},
+		token:     randToken(),
+		workdir:   wd,
+		backupDir: backupBaseDir(),
+		host:      "192.168.2.15",
+		user:      "defaultuser",
+		subs:      map[chan string]struct{}{},
 	}
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -69,6 +71,8 @@ func main() {
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/connect", s.guard(s.handleConnect))
 	mux.HandleFunc("/api/install", s.guard(s.handleInstall))
+	mux.HandleFunc("/api/apps", s.guard(s.handleApps))
+	mux.HandleFunc("/api/uninstall", s.guard(s.handleUninstall))
 	mux.HandleFunc("/api/log", s.handleLog) // token in query for EventSource
 	mux.HandleFunc("/api/quit", s.guard(s.handleQuit))
 
@@ -293,6 +297,60 @@ func (s *server) runBatch(ph *Phone, files []dropped, batchDir string) {
 	s.pushLog("@@DONE@@")
 }
 
+func (s *server) handleApps(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	ph := s.phone
+	s.mu.Unlock()
+	if ph == nil {
+		writeJSON(w, map[string]any{"ok": false, "error": "connect to the phone first"})
+		return
+	}
+	source := r.URL.Query().Get("source")
+	if source == "" {
+		source = "android"
+	}
+	s.pushLog("Getting installed " + source + " apps ...")
+	apps, err := ph.ListApps(source)
+	if err != nil {
+		s.pushLog("Could not list apps: " + err.Error())
+		writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	s.pushLog(fmt.Sprintf("Found %d %s app(s).", len(apps), source))
+	writeJSON(w, map[string]any{"ok": true, "apps": apps})
+}
+
+type uninstallReq struct {
+	Apps   []App `json:"apps"`
+	Backup bool  `json:"backup"`
+}
+
+func (s *server) handleUninstall(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	ph := s.phone
+	s.mu.Unlock()
+	if ph == nil {
+		writeJSON(w, map[string]any{"ok": false, "error": "connect to the phone first"})
+		return
+	}
+	var req uninstallReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Apps) == 0 {
+		writeJSON(w, map[string]any{"ok": false, "error": "nothing selected"})
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+	go func() {
+		bdir := ""
+		if req.Backup {
+			bdir = filepath.Join(s.backupDir, time.Now().Format("20060102-150405"))
+			s.pushLog("Backups will be saved under " + bdir)
+		}
+		ok, fail := ph.UninstallBatch(req.Apps, req.Backup, bdir)
+		s.pushLog(fmt.Sprintf("Finished. %d removed, %d failed.", ok, fail))
+		s.pushLog("@@DONE@@")
+	}()
+}
+
 func (s *server) handleQuit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 	s.mu.Lock()
@@ -352,6 +410,15 @@ func stripCR(s string) string {
 		s = s[1:]
 	}
 	return s
+}
+
+// backupBaseDir is a "CallbackSideloader-backups" folder next to the running
+// executable, falling back to the working directory.
+func backupBaseDir() string {
+	if exe, err := os.Executable(); err == nil {
+		return filepath.Join(filepath.Dir(exe), "CallbackSideloader-backups")
+	}
+	return "CallbackSideloader-backups"
 }
 
 func openBrowser(url string) {
