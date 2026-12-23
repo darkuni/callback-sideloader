@@ -204,7 +204,7 @@ func (s *server) handleConnect(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 
 	s.pushLog("Connecting to " + req.User + "@" + req.Host + " ...")
-	ph, err := Connect(req.Host, req.User, req.Password, s.pushLog)
+	ph, err := Connect(req.Host, req.User, req.Password, nil, s.pushLog)
 	if err != nil {
 		s.pushLog("Connection failed: " + err.Error())
 		writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
