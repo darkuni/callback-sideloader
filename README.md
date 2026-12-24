@@ -1,6 +1,6 @@
 # Callback Sideloader
 
-> **Now part of [Callback Command Center](https://github.com/darkuni/Callback-Command-Center).** One app that does everything this one does, plus the front screen editor, LED brightness, USB headphones and Sailfish gestures. This app still works, and what it put on your phone carries over.
+> **Deprecated - replaced by [Callback Command Center](https://github.com/darkuni/Callback-Command-Center).** That one app does everything this one does, plus the front screen editor, LED brightness, USB headphones and Sailfish gestures, all from one connection. This repo is no longer developed. The app still works and what it put on your phone carries over, but new features land only in Command Center.
 
 Drag-and-drop sideloader for the Commodore Callback 8020 (Sailfish OS). Feed it
 an app, it puts it on the phone. One binary, no install, nothing to set up on
